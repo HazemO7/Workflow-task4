@@ -1,0 +1,36 @@
+name: Integration Testing with Docker Compose
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+    
+      - name: Start Docker Compose stack
+        run: docker compose up -d
+
+      - name: Wait for services to initialize
+        run: sleep 15
+
+      - name: Run network test
+        run: curl -f http://localhost:8080 || exit 1
+
+      - name: Fetch container logs on failure
+        if: failure()
+        run: |
+          echo "=== Displaying Docker Compose Logs due to failure ==="
+          docker compose logs
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: |
+          echo "=== Cleaning up and tearing down stack ==="
+          docker compose down
